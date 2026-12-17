@@ -304,25 +304,6 @@
       transform: translateY(-1px);
     }
 
-    #music-toggle {
-      position: fixed;
-      right: 18px;
-      bottom: 18px;
-      z-index: 1000;
-      padding: 10px 16px;
-      border: 1px solid var(--gold);
-      border-radius: 999px;
-      background: var(--maroon);
-      color: var(--gold-light);
-      font: 500 0.8rem var(--font-body);
-      box-shadow: 0 4px 16px rgba(61, 6, 16, 0.28);
-      cursor: pointer;
-    }
-
-    #music-toggle:hover {
-      background: var(--maroon-soft);
-    }
-
     @keyframes introReveal { to { opacity: 1; transform: translateY(0) scale(1); } }
     @keyframes introBloom { to { opacity: 1; transform: scale(1); } }
     @keyframes introLine { to { opacity: 1; transform: scaleX(1); } }
@@ -1179,7 +1160,7 @@
     html[lang="kn"] .closing-note { font-style: normal; }
 
     /* =========================================
-       FLOATING LANGUAGE & AUTO-TOUR CONTROLS
+       FLOATING LANGUAGE, MUSIC & AUTO-TOUR CONTROLS
        ========================================= */
     .floating-pill {
       position: fixed;
@@ -1212,6 +1193,46 @@
       z-index: 10002;
     }
 
+    .language-controls {
+      position: fixed;
+      bottom: 16px;
+      left: 14px;
+      z-index: 10002;
+      display: flex;
+      gap: 8px;
+    }
+
+    .language-controls .floating-pill {
+      position: static;
+    }
+
+    #music-toggle {
+      padding: 9px;
+    }
+
+    #music-toggle svg {
+      display: block;
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 2;
+    }
+
+    #music-toggle .mute-mark {
+      display: none;
+    }
+
+    #music-toggle.is-muted .sound-waves {
+      display: none;
+    }
+
+    #music-toggle.is-muted .mute-mark {
+      display: block;
+    }
+
     #tour-control {
       right: 14px;
       display: none;
@@ -1241,7 +1262,6 @@
 </head>
 <body class="intro-locked">
   <audio id="wedding-music" src="Audio/music.mpeg" autoplay loop preload="auto"></audio>
-  <button id="music-toggle" type="button" aria-label="Enable wedding music">Enable music</button>
 
   <!-- Floating Rose Petals & Sparkles -->
   <canvas id="petals-canvas" aria-hidden="true"></canvas>
@@ -1481,11 +1501,20 @@
     <button class="lb-btn lb-next" id="lb-next" type="button" aria-label="Next photo">›</button>
   </div>
 
-  <!-- Floating Language Switcher (Auto-detected from device, toggleable anytime) -->
-  <button id="lang-control" class="floating-pill" type="button" aria-label="Switch language between English and Kannada">
-    <span>🌐</span>
-    <span id="lang-label">ಕನ್ನಡ</span>
-  </button>
+  <!-- Floating Language and Music Controls -->
+  <div class="language-controls">
+    <button id="lang-control" class="floating-pill" type="button" aria-label="Switch language between English and Kannada">
+      <span>🌐</span>
+      <span id="lang-label">ಕನ್ನಡ</span>
+    </button>
+    <button id="music-toggle" class="floating-pill is-muted" type="button" aria-label="Unmute wedding music">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 5 6 9H3v6h3l5 4V5Z"></path>
+        <path class="sound-waves" d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"></path>
+        <path class="mute-mark" d="m16 9 5 6m0-6-5 6"></path>
+      </svg>
+    </button>
+  </div>
 
   <!-- Floating Auto-Tour Control -->
   <button id="tour-control" class="floating-pill" type="button" aria-label="Toggle automated invitation tour">
@@ -2074,9 +2103,9 @@
       const musicToggle = document.getElementById('music-toggle');
 
       function updateMusicToggle() {
-        const isPlaying = !weddingMusic.paused;
-        musicToggle.textContent = isPlaying ? 'Pause music' : 'Enable music';
-        musicToggle.setAttribute('aria-label', isPlaying ? 'Pause wedding music' : 'Enable wedding music');
+        const isMuted = weddingMusic.paused || weddingMusic.muted;
+        musicToggle.classList.toggle('is-muted', isMuted);
+        musicToggle.setAttribute('aria-label', isMuted ? 'Unmute wedding music' : 'Mute wedding music');
       }
 
       function playWeddingMusic() {
@@ -2084,16 +2113,24 @@
       }
 
       musicToggle.addEventListener('click', () => {
-        if (weddingMusic.paused) {
+        const shouldUnmute = weddingMusic.paused || weddingMusic.muted;
+        weddingMusic.muted = !shouldUnmute;
+        if (shouldUnmute) {
           playWeddingMusic();
         } else {
-          weddingMusic.pause();
           updateMusicToggle();
         }
       });
 
-      document.addEventListener('pointerdown', playWeddingMusic, { once: true });
-      document.addEventListener('keydown', playWeddingMusic, { once: true });
+      weddingMusic.addEventListener('play', updateMusicToggle);
+      weddingMusic.addEventListener('pause', updateMusicToggle);
+      weddingMusic.addEventListener('volumechange', updateMusicToggle);
+      document.addEventListener('pointerdown', (event) => {
+        if (!musicToggle.contains(event.target)) playWeddingMusic();
+      }, { once: true });
+      document.addEventListener('keydown', (event) => {
+        if (!musicToggle.contains(event.target)) playWeddingMusic();
+      }, { once: true });
       playWeddingMusic();
 
       const introOverlay = document.getElementById('intro-overlay');
