@@ -1591,7 +1591,7 @@
       <span>🌐</span>
       <span id="lang-label">ಕನ್ನಡ</span>
     </button>
-    <button id="music-toggle" class="floating-pill is-muted" type="button" aria-label="Unmute wedding music">
+    <button id="music-toggle" class="floating-pill" type="button" aria-label="Play wedding music" title="Play wedding music">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M11 5 6 9H3v6h3l5 4V5Z"></path>
         <path class="sound-waves" d="M15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"></path>
@@ -1612,11 +1612,18 @@
 
       const weddingMusic = document.getElementById('wedding-music');
       const musicToggle = document.getElementById('music-toggle');
+      weddingMusic.muted = false;
 
       function updateMusicToggle() {
-        const isMuted = weddingMusic.paused || weddingMusic.muted;
+        const isMuted = weddingMusic.muted;
         musicToggle.classList.toggle('is-muted', isMuted);
-        musicToggle.setAttribute('aria-label', isMuted ? 'Unmute wedding music' : 'Mute wedding music');
+        const label = isMuted
+          ? 'Unmute wedding music'
+          : weddingMusic.paused
+            ? 'Play wedding music'
+            : 'Mute wedding music';
+        musicToggle.setAttribute('aria-label', label);
+        musicToggle.title = label;
       }
 
       function playWeddingMusic() {
@@ -1624,11 +1631,13 @@
       }
 
       musicToggle.addEventListener('click', () => {
-        const shouldUnmute = weddingMusic.paused || weddingMusic.muted;
-        weddingMusic.muted = !shouldUnmute;
-        if (shouldUnmute) {
+        if (weddingMusic.muted) {
+          weddingMusic.muted = false;
+          playWeddingMusic();
+        } else if (weddingMusic.paused) {
           playWeddingMusic();
         } else {
+          weddingMusic.muted = true;
           updateMusicToggle();
         }
       });
@@ -2272,6 +2281,7 @@
       function openCurtain() {
         if (introOpened) return;
         introOpened = true;
+        playWeddingMusic();
         introOverlay.classList.add('opening');
         document.body.classList.remove('intro-locked');
 
