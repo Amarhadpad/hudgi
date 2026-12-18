@@ -309,6 +309,75 @@
     @keyframes introLine { to { opacity: 1; transform: scaleX(1); } }
     @keyframes introProgress { from { width: 0%; } to { width: 100%; } }
 
+    /* Invitation opening action */
+    .open-invitation-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 28px auto 0;
+      padding: 13px 28px;
+      border: 1.5px solid var(--gold-light);
+      border-radius: 999px;
+      color: var(--maroon-deep);
+      background: linear-gradient(135deg, #fff2c7, var(--gold), #f3d98b);
+      font: 600 .95rem var(--font-body);
+      cursor: pointer;
+      box-shadow: 0 8px 28px rgba(212,175,55,.3);
+      animation: invitationPulse 2s ease-in-out infinite;
+    }
+    .open-invitation-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(212,175,55,.42);
+    }
+    @keyframes invitationPulse {
+      0%,100% { box-shadow: 0 8px 24px rgba(212,175,55,.25); }
+      50% { box-shadow: 0 8px 34px rgba(243,217,139,.55); }
+    }
+    #intro-overlay.opening .open-invitation-btn {
+      opacity: 0;
+      transform: scale(.92);
+      transition: .35s ease;
+    }
+
+    .memories-section {
+      border-top: 1px solid rgba(212,175,55,.4);
+      background: linear-gradient(180deg, rgba(212,175,55,.06), transparent);
+    }
+    .memories-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+    }
+    .memory-photo {
+      margin: 0;
+      overflow: hidden;
+      border: 2px solid var(--gold);
+      border-radius: 16px;
+      background: var(--maroon-deep);
+      box-shadow: 0 10px 24px rgba(92,10,24,.14);
+    }
+    .memory-photo img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 3/4;
+      object-fit: cover;
+      transition: transform .5s ease;
+    }
+    .memory-photo:hover img { transform: scale(1.05); }
+    .memory-photo figcaption {
+      padding: 9px 6px;
+      text-align: center;
+      color: var(--maroon);
+      font-family: var(--font-serif);
+      font-weight: 700;
+    }
+    @media(max-width:560px) {
+      .memories-grid { grid-template-columns: 1fr; }
+      .memory-photo img { aspect-ratio: 4/3; }
+    }
+
     /* =========================================
        FLOATING PETALS & SPARKLES LAYER
        ========================================= */
@@ -1150,6 +1219,11 @@
       transform: translateY(-1px);
     }
 
+    @media (max-width: 600px) {
+      .contact-pills { flex-direction: column; align-items: center; }
+      .contact-link { min-width: 220px; justify-content: center; }
+    }
+
     .closing-note {
       font-family: var(--font-italic);
       font-style: italic;
@@ -1261,7 +1335,6 @@
   </style>
 </head>
 <body class="intro-locked">
-  <audio id="wedding-music" src="Audio/music.mpeg" autoplay loop preload="auto"></audio>
 
   <!-- Floating Rose Petals & Sparkles -->
   <canvas id="petals-canvas" aria-hidden="true"></canvas>
@@ -1302,6 +1375,7 @@
       <div class="intro-couple" data-i18n="coupleNames">Rakesh &amp; Asha</div>
       <div class="intro-divider"></div>
       <div class="intro-date" data-i18n="weddingDateFull">Wednesday, 30 December 2026</div>
+      <button class="open-invitation-btn" id="open-invitation-btn" type="button">Open Invitation <span aria-hidden="true">✦</span></button>
     </div>
 
     <div class="intro-progress-wrap" aria-hidden="true">
@@ -1474,11 +1548,25 @@
       </section>
 
       
+            <!-- MEMORIES -->
+            <section class="memories-section" id="memories">
+              <div class="section-kicker">Our Memories</div>
+              <h2 class="section-title">A Glimpse of Togetherness</h2>
+              <p class="gallery-subtitle">A few beautiful moments to remember and cherish.</p>
+              <div class="memories-grid">
+                <figure class="memory-photo"><img src="./images/1000577794.jpg" alt="Rakesh and Asha together" loading="lazy"><figcaption>Rakesh &amp; Asha</figcaption></figure>
+                <figure class="memory-photo"><img src="./images/1000577791_2.jpg" alt="Bride portrait" loading="lazy"><figcaption>The Bride</figcaption></figure>
+                <figure class="memory-photo"><img src="./images/1000577804.jpg" alt="Groom portrait" loading="lazy"><figcaption>The Groom</figcaption></figure>
+              </div>
+            </section>
+
             <!-- FOOTER -->
       <footer class="royal-footer" id="compliments">
         <div class="compliments-kicker" data-i18n="complimentsKicker">With Best Compliments From</div>
         <div class="parents-names" data-i18n="parentsNames">Smt. Mahananda &amp; Sri Umesh Hadpad</div>
         <div class="parents-sub" data-i18n="parentsSub">(Groom's Parents)</div>
+
+        <audio id="wedding-music" src="Audio/music.mpeg" autoplay loop preload="auto"></audio>
 
         <div class="contact-pills">
           <a class="contact-link" href="tel:+919611830965">📞 +91 96118 30965</a>
@@ -1525,6 +1613,40 @@
   <script>
     (function () {
       'use strict';
+
+      const weddingMusic = document.getElementById('wedding-music');
+      const musicToggle = document.getElementById('music-toggle');
+
+      function updateMusicToggle() {
+        const isMuted = weddingMusic.paused || weddingMusic.muted;
+        musicToggle.classList.toggle('is-muted', isMuted);
+        musicToggle.setAttribute('aria-label', isMuted ? 'Unmute wedding music' : 'Mute wedding music');
+      }
+
+      function playWeddingMusic() {
+        weddingMusic.play().then(updateMusicToggle).catch(updateMusicToggle);
+      }
+
+      musicToggle.addEventListener('click', () => {
+        const shouldUnmute = weddingMusic.paused || weddingMusic.muted;
+        weddingMusic.muted = !shouldUnmute;
+        if (shouldUnmute) {
+          playWeddingMusic();
+        } else {
+          updateMusicToggle();
+        }
+      });
+
+      weddingMusic.addEventListener('play', updateMusicToggle);
+      weddingMusic.addEventListener('pause', updateMusicToggle);
+      weddingMusic.addEventListener('volumechange', updateMusicToggle);
+      document.addEventListener('pointerdown', (event) => {
+        if (!musicToggle.contains(event.target)) playWeddingMusic();
+      }, { once: true });
+      document.addEventListener('keydown', (event) => {
+        if (!musicToggle.contains(event.target)) playWeddingMusic();
+      }, { once: true });
+      playWeddingMusic();
 
       const CONFIG = {
         weddingDateISO: '2026-12-30T12:21:00+05:30',
@@ -2030,7 +2152,7 @@
 
         const coupleSec = document.getElementById('couple-showcase');
         const ceremonySec = document.getElementById('ceremony');
-        const engagementSec = document.getElementById('engagement');
+        const engagementSec = document.getElementById('memories') || document.getElementById('engagement') || footerSec;
         const footerSec = document.getElementById('compliments');
 
         const runSequence = () => {
@@ -2099,40 +2221,6 @@
       /* =========================================
          7. CINEMATIC INTRO CURTAIN LOGIC
          ========================================= */
-      const weddingMusic = document.getElementById('wedding-music');
-      const musicToggle = document.getElementById('music-toggle');
-
-      function updateMusicToggle() {
-        const isMuted = weddingMusic.paused || weddingMusic.muted;
-        musicToggle.classList.toggle('is-muted', isMuted);
-        musicToggle.setAttribute('aria-label', isMuted ? 'Unmute wedding music' : 'Mute wedding music');
-      }
-
-      function playWeddingMusic() {
-        weddingMusic.play().then(updateMusicToggle).catch(updateMusicToggle);
-      }
-
-      musicToggle.addEventListener('click', () => {
-        const shouldUnmute = weddingMusic.paused || weddingMusic.muted;
-        weddingMusic.muted = !shouldUnmute;
-        if (shouldUnmute) {
-          playWeddingMusic();
-        } else {
-          updateMusicToggle();
-        }
-      });
-
-      weddingMusic.addEventListener('play', updateMusicToggle);
-      weddingMusic.addEventListener('pause', updateMusicToggle);
-      weddingMusic.addEventListener('volumechange', updateMusicToggle);
-      document.addEventListener('pointerdown', (event) => {
-        if (!musicToggle.contains(event.target)) playWeddingMusic();
-      }, { once: true });
-      document.addEventListener('keydown', (event) => {
-        if (!musicToggle.contains(event.target)) playWeddingMusic();
-      }, { once: true });
-      playWeddingMusic();
-
       const introOverlay = document.getElementById('intro-overlay');
       const skipBtn = document.getElementById('skip-intro-btn');
       let introOpened = false;
@@ -2149,11 +2237,9 @@
         }, 1150);
       }
 
-      const introAutoTimer = setTimeout(openCurtain, CONFIG.introDurationMs);
-      skipBtn.addEventListener('click', () => {
-        clearTimeout(introAutoTimer);
-        openCurtain();
-      });
+      const openInvitationBtn = document.getElementById('open-invitation-btn');
+      openInvitationBtn.addEventListener('click', openCurtain);
+      skipBtn.addEventListener('click', openCurtain);
 
       /* =========================================
          8. LIGHTBOX & GOOGLE DRIVE EMBED
@@ -2216,14 +2302,16 @@
       const toggleDriveBtn = document.getElementById('toggle-drive-btn');
       const driveWrap = document.getElementById('drive-embed-wrap');
       const driveIframe = document.getElementById('drive-iframe');
-      toggleDriveBtn.addEventListener('click', () => {
-        pauseTour();
-        const isOpen = driveWrap.classList.toggle('open');
-        if (isOpen && !driveIframe.src) {
-          driveIframe.src = `https://drive.google.com/embeddedfolderview?id=${CONFIG.driveFolderId}#grid`;
-        }
-        toggleDriveBtn.textContent = isOpen ? I18N[currentLang].driveClose : I18N[currentLang].driveOpen;
-      });
+      if (toggleDriveBtn && driveWrap && driveIframe) {
+        toggleDriveBtn.addEventListener('click', () => {
+          pauseTour();
+          const isOpen = driveWrap.classList.toggle('open');
+          if (isOpen && !driveIframe.src) {
+            driveIframe.src = `https://drive.google.com/embeddedfolderview?id=${CONFIG.driveFolderId}#grid`;
+          }
+          toggleDriveBtn.textContent = isOpen ? I18N[currentLang].driveClose : I18N[currentLang].driveOpen;
+        });
+      }
 
       /* =========================================
          9. WHATSAPP SHARE
@@ -2284,24 +2372,27 @@
         setTimeout(() => createParticles(window.innerWidth < 600 ? 22 : 34), 2600);
       }
 
-      document.getElementById('blessing-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const nameEl = document.getElementById('guest-name');
-        const msgEl = document.getElementById('guest-msg');
-        const name = nameEl.value.trim();
-        const msg = msgEl.value.trim();
-        if (!name || !msg) return;
+      const blessingForm = document.getElementById('blessing-form');
+      if (blessingForm) {
+        blessingForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameEl = document.getElementById('guest-name');
+          const msgEl = document.getElementById('guest-msg');
+          const name = nameEl.value.trim();
+          const msg = msgEl.value.trim();
+          if (!name || !msg) return;
 
-        const items = loadCustomBlessings();
-        items.unshift({ name, msg });
-        try {
-          localStorage.setItem(BLESSINGS_KEY, JSON.stringify(items.slice(0, 30)));
-        } catch {}
-        nameEl.value = '';
-        msgEl.value = '';
-        renderBlessings();
-        burstConfetti();
-      });
+          const items = loadCustomBlessings();
+          items.unshift({ name, msg });
+          try {
+            localStorage.setItem(BLESSINGS_KEY, JSON.stringify(items.slice(0, 30)));
+          } catch {}
+          nameEl.value = '';
+          msgEl.value = '';
+          renderBlessings();
+          burstConfetti();
+        });
+      }
 
       // Initialize detected/preferred language immediately on load
       applyLanguage(currentLang, false);
