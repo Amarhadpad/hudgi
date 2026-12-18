@@ -1553,11 +1553,7 @@
               <div class="section-kicker">Our Memories</div>
               <h2 class="section-title">A Glimpse of Togetherness</h2>
               <p class="gallery-subtitle">A few beautiful moments to remember and cherish.</p>
-              <div class="memories-grid">
-                <figure class="memory-photo"><img src="./images/1000577794.jpg" alt="Rakesh and Asha together" loading="lazy"><figcaption>Rakesh &amp; Asha</figcaption></figure>
-                <figure class="memory-photo"><img src="./images/1000577791_2.jpg" alt="Bride portrait" loading="lazy"><figcaption>The Bride</figcaption></figure>
-                <figure class="memory-photo"><img src="./images/1000577804.jpg" alt="Groom portrait" loading="lazy"><figcaption>The Groom</figcaption></figure>
-              </div>
+              <div class="memories-grid" id="memories-grid" aria-live="polite"></div>
             </section>
 
             <!-- FOOTER -->
@@ -1821,6 +1817,53 @@
         }
       };
 
+      const memoriesGrid = document.getElementById('memories-grid');
+      let memories = [];
+
+      function renderMemories() {
+        if (!memoriesGrid) return;
+        memoriesGrid.replaceChildren();
+        memories.forEach((memory) => {
+          const caption = currentLang === 'kn' && memory.captionKn
+            ? memory.captionKn
+            : memory.caption;
+          const figure = document.createElement('figure');
+          figure.className = 'memory-photo';
+          const image = document.createElement('img');
+          image.src = `./${memory.image}`;
+          image.alt = caption;
+          image.loading = 'lazy';
+          const figcaption = document.createElement('figcaption');
+          figcaption.textContent = caption;
+          figure.append(image, figcaption);
+          memoriesGrid.appendChild(figure);
+        });
+      }
+
+      fetch('./memories.json', { cache: 'no-cache' })
+        .then((response) => {
+          if (!response.ok) throw new Error(`Could not load memories (${response.status}).`);
+          return response.json();
+        })
+        .then((data) => {
+          if (!Array.isArray(data) || data.some((memory) =>
+            !memory || typeof memory.image !== 'string' ||
+            !/^images\/[A-Za-z0-9._-]+\.(?:jpe?g|png|gif|webp)$/i.test(memory.image) ||
+            typeof memory.caption !== 'string' ||
+            (memory.captionKn !== undefined && typeof memory.captionKn !== 'string')
+          )) {
+            throw new Error('The memories list has an invalid format.');
+          }
+          memories = data;
+          renderMemories();
+        })
+        .catch((error) => {
+          if (memoriesGrid) {
+            memoriesGrid.textContent = 'Memories are temporarily unavailable.';
+          }
+          console.error('Unable to render memories:', error);
+        });
+
       /* =========================================
          1. DEVICE LANGUAGE DETECTION & SWITCHER
          ========================================= */
@@ -1854,6 +1897,7 @@
 
         document.documentElement.lang = currentLang;
         document.title = dict.pageTitle;
+        renderMemories();
 
         document.querySelectorAll('[data-i18n]').forEach((el) => {
           const key = el.getAttribute('data-i18n');

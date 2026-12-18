@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Memories Admin | Rakesh &amp; Asha</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --maroon: #5c0a18;
+      --maroon-deep: #3d0610;
+      --gold: #d4af37;
+      --gold-light: #f3d98b;
+      --cream: #fdf8ef;
+      --ink: #2c1410;
+      --muted: #705951;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px 56px;
+      color: var(--ink);
+      background: radial-gradient(circle at top, #fffdf8, var(--cream) 70%);
+      font: 16px/1.55 system-ui, sans-serif;
+    }
+    main { max-width: 860px; margin: 0 auto; }
+    h1, h2 { color: var(--maroon); }
+    h1 { margin: 0 0 6px; font-family: Georgia, serif; }
+    h2 { margin: 0 0 12px; font-size: 1.2rem; }
+    p { margin: 8px 0 14px; }
+    a { color: var(--maroon); }
+    .panel {
+      margin-top: 20px;
+      padding: 20px;
+      border: 1px solid rgba(212, 175, 55, .7);
+      border-radius: 16px;
+      background: #fffdf9;
+      box-shadow: 0 8px 24px rgba(61, 6, 16, .08);
+    }
+    .muted, .hint { color: var(--muted); font-size: .92rem; }
+    .warning {
+      padding: 12px 14px;
+      border-left: 4px solid var(--gold);
+      background: #fff8e6;
+      border-radius: 6px;
+    }
+    label { display: block; margin: 12px 0 5px; font-weight: 650; }
+    input[type="password"], input[type="text"], input[type="file"] {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 11px;
+      border: 1px solid #cdbd9a;
+      border-radius: 8px;
+      background: white;
+      color: var(--ink);
+      font: inherit;
+    }
+    button {
+      min-height: 40px;
+      padding: 8px 14px;
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      background: var(--maroon);
+      color: var(--gold-light);
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button.secondary { background: white; color: var(--maroon); }
+    button.danger { border-color: #b94b4b; background: white; color: #8c2525; }
+    button:disabled { cursor: not-allowed; opacity: .55; }
+    .button-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
+    .memory-list { display: grid; gap: 14px; margin-top: 16px; }
+    .memory-card {
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      gap: 16px;
+      padding: 14px;
+      border: 1px solid #e6d9bb;
+      border-radius: 12px;
+      background: #fff;
+    }
+    .memory-card img {
+      width: 132px;
+      height: 164px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #f2ead8;
+    }
+    .memory-card input { margin-bottom: 4px; }
+    .memory-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    #status { min-height: 1.5em; margin: 12px 0 0; font-weight: 600; }
+    #status.error { color: #9c2020; }
+    #status.success { color: #246b37; }
+    [hidden] { display: none !important; }
+    @media (max-width: 560px) {
+      body { padding: 20px 12px 36px; }
+      .panel { padding: 16px; }
+      .memory-card { grid-template-columns: 1fr; }
+      .memory-card img { width: 100%; height: 220px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Memories Admin</h1>
+    <p class="muted">Manage the photos and captions shown in the public invitation.</p>
+
+    <section class="panel" aria-labelledby="access-heading">
+      <h2 id="access-heading">GitHub access</h2>
+      <p class="warning">This static admin page is public, but changes require your own fine-grained GitHub token. Create one for <strong>Amarhadpad/hudgi</strong> with <strong>Contents: Read and write</strong>. The token stays in this tab's memory and is never saved in browser storage.</p>
+      <form id="connect-form">
+        <label for="token">Fine-grained GitHub token</label>
+        <input id="token" type="password" autocomplete="off" required>
+        <div class="button-row">
+          <button type="submit">Connect and load memories</button>
+          <button id="disconnect" class="secondary" type="button" hidden>Disconnect</button>
+        </div>
+      </form>
+      <p id="status" role="status" aria-live="polite"></p>
+      <p class="hint">Use only a repo-scoped token. Disconnect or close the tab when finished. GitHub commits are made directly to the repository's main branch.</p>
+    </section>
+
+    <section id="editor" class="panel" aria-labelledby="editor-heading" hidden>
+      <h2 id="editor-heading">Current memories</h2>
+      <p class="hint">Edit English and Kannada captions, change order, or remove a photo from the public memories list. Removing a memory does not delete the image file.</p>
+      <div id="memory-list" class="memory-list"></div>
+      <div class="button-row">
+        <button id="save" type="button">Save changes to GitHub</button>
+      </div>
+    </section>
+
+    <section id="add-panel" class="panel" aria-labelledby="add-heading" hidden>
+      <h2 id="add-heading">Add a memory</h2>
+      <form id="add-form">
+        <label for="photo">Photo (JPEG, PNG, GIF or WebP; up to 5 MB)</label>
+        <input id="photo" type="file" accept="image/jpeg,image/png,image/gif,image/webp" required>
+        <label for="caption">English caption</label>
+        <input id="caption" type="text" maxlength="100" required>
+        <label for="caption-kn">Kannada caption</label>
+        <input id="caption-kn" type="text" maxlength="100">
+        <div class="button-row"><button type="submit" class="secondary">Add to list</button></div>
+      </form>
+      <p class="hint">New photos are uploaded to the repository's images folder when you save the list.</p>
+    </section>
+
+    <p class="muted"><a href="../">Return to the invitation</a></p>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const owner = 'Amarhadpad';
+      const repo = 'hudgi';
+      const branch = 'main';
+      const manifestPath = 'memories.json';
+      const maxPhotoBytes = 5 * 1024 * 1024;
+      const allowedTypes = new Map([
+        ['image/jpeg', 'jpg'],
+        ['image/png', 'png'],
+        ['image/gif', 'gif'],
+        ['image/webp', 'webp']
+      ]);
+      const connectForm = document.getElementById('connect-form');
+      const tokenInput = document.getElementById('token');
+      const disconnectButton = document.getElementById('disconnect');
+      const editor = document.getElementById('editor');
+      const addPanel = document.getElementById('add-panel');
+      const list = document.getElementById('memory-list');
+      const saveButton = document.getElementById('save');
+      const status = document.getElementById('status');
+      const addForm = document.getElementById('add-form');
+      let token = null;
+      let memories = [];
+      let dirty = false;
+      let saving = false;
+      saveButton.disabled = true;
+
+      const secureOrigin = window.location.protocol === 'https:' ||
+        ['localhost', '127.0.0.1'].includes(window.location.hostname);
+      if (!secureOrigin) {
+        tokenInput.disabled = true;
+        connectForm.querySelector('button[type="submit"]').disabled = true;
+        setStatus('Open this admin page over HTTPS before entering a GitHub token.', 'error');
+      }
+
+      function setStatus(message, kind = '') {
+        status.textContent = message;
+        status.className = kind;
+      }
+
+      function markDirty() {
+        dirty = true;
+        saveButton.disabled = !token || saving;
+        setStatus('Unsaved changes.');
+      }
+
+      function validateManifest(data) {
+        if (!Array.isArray(data)) throw new Error('The memories manifest is not a list.');
+        return data.map((memory) => {
+          if (!memory || typeof memory.image !== 'string' ||
+              (memory.image && !/^images\/[A-Za-z0-9._-]+\.(?:jpe?g|png|gif|webp)$/i.test(memory.image)) ||
+              (!memory.image && !memory.file) ||
+              typeof memory.caption !== 'string') {
+            throw new Error('The memories manifest contains an invalid entry.');
+          }
+          return {
+            image: memory.image,
+            caption: memory.caption,
+            captionKn: typeof memory.captionKn === 'string' ? memory.captionKn : '',
+            file: null
+          };
+        });
+      }
+
+      async function githubRequest(path, options = {}) {
+        const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, {
+          ...options,
+          headers: {
+            Accept: 'application/vnd.github+json',
+            Authorization: `Bearer ${token}`,
+            'X-GitHub-Api-Version': '2022-11-28',
+            ...(options.headers || {})
+          }
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(result.message || `GitHub returned HTTP ${response.status}.`);
+        }
+        return result;
+      }
+
+      async function loadRepositoryMemories() {
+        const file = await githubRequest(`${manifestPath}?ref=${branch}`);
+        const content = Uint8Array.from(atob(file.content.replace(/\s/g, '')), (char) => char.charCodeAt(0));
+        return validateManifest(JSON.parse(new TextDecoder().decode(content)));
+      }
+
+      function renderList() {
+        list.replaceChildren();
+        memories.forEach((memory, index) => {
+          const card = document.createElement('article');
+          card.className = 'memory-card';
+          const image = document.createElement('img');
+          image.alt = '';
+          image.src = memory.file ? URL.createObjectURL(memory.file) : `../${memory.image}`;
+          if (memory.file) image.addEventListener('load', () => URL.revokeObjectURL(image.src), { once: true });
+
+          const fields = document.createElement('div');
+          const englishLabel = document.createElement('label');
+          englishLabel.textContent = 'English caption';
+          const english = document.createElement('input');
+          english.type = 'text';
+          english.maxLength = 100;
+          english.required = true;
+          english.value = memory.caption;
+          english.addEventListener('input', () => {
+            memories[index].caption = english.value;
+            markDirty();
+          });
+          englishLabel.appendChild(english);
+
+          const kannadaLabel = document.createElement('label');
+          kannadaLabel.textContent = 'Kannada caption';
+          const kannada = document.createElement('input');
+          kannada.type = 'text';
+          kannada.maxLength = 100;
+          kannada.value = memory.captionKn || '';
+          kannada.addEventListener('input', () => {
+            memories[index].captionKn = kannada.value;
+            markDirty();
+          });
+          kannadaLabel.appendChild(kannada);
+
+          const actions = document.createElement('div');
+          actions.className = 'memory-actions';
+          const up = document.createElement('button');
+          up.type = 'button';
+          up.className = 'secondary';
+          up.textContent = 'Move up';
+          up.disabled = index === 0;
+          up.addEventListener('click', () => moveMemory(index, -1));
+          const down = document.createElement('button');
+          down.type = 'button';
+          down.className = 'secondary';
+          down.textContent = 'Move down';
+          down.disabled = index === memories.length - 1;
+          down.addEventListener('click', () => moveMemory(index, 1));
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'danger';
+          remove.textContent = 'Remove from memories';
+          remove.addEventListener('click', () => {
+            if (!window.confirm('Remove this photo from the public memories list? The image file will remain in the repository.')) return;
+            memories.splice(index, 1);
+            markDirty();
+            renderList();
+          });
+          actions.append(up, down, remove);
+          fields.append(englishLabel, kannadaLabel, actions);
+          card.append(image, fields);
+          list.appendChild(card);
+        });
+      }
+
+      function moveMemory(index, offset) {
+        const destination = index + offset;
+        if (destination < 0 || destination >= memories.length) return;
+        [memories[index], memories[destination]] = [memories[destination], memories[index]];
+        markDirty();
+        renderList();
+      }
+
+      connectForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const suppliedToken = tokenInput.value.trim();
+        tokenInput.value = '';
+        token = suppliedToken;
+        connectForm.querySelector('button[type="submit"]').disabled = true;
+        setStatus('Checking access and loading memories…');
+        try {
+          const repository = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
+            headers: {
+              Accept: 'application/vnd.github+json',
+              Authorization: `Bearer ${token}`,
+              'X-GitHub-Api-Version': '2022-11-28'
+            }
+          });
+          const repoInfo = await repository.json().catch(() => ({}));
+          if (!repository.ok) throw new Error(repoInfo.message || 'Could not access the repository.');
+          if (!repoInfo.permissions || repoInfo.permissions.push !== true) {
+            throw new Error('This GitHub account does not have write access to the repository.');
+          }
+          memories = await loadRepositoryMemories();
+          renderList();
+          editor.hidden = false;
+          addPanel.hidden = false;
+          disconnectButton.hidden = false;
+          dirty = false;
+          saveButton.disabled = true;
+          setStatus(`Connected. Changes will be committed to ${owner}/${repo} (${branch}).`, 'success');
+        } catch (error) {
+          token = null;
+          editor.hidden = true;
+          addPanel.hidden = true;
+          disconnectButton.hidden = true;
+          saveButton.disabled = true;
+          setStatus(error.message, 'error');
+        } finally {
+          connectForm.querySelector('button[type="submit"]').disabled = false;
+        }
+      });
+
+      disconnectButton.addEventListener('click', () => {
+        token = null;
+        memories = [];
+        dirty = false;
+        editor.hidden = true;
+        addPanel.hidden = true;
+        disconnectButton.hidden = true;
+        saveButton.disabled = true;
+        setStatus('Disconnected. The token was cleared from this page.');
+      });
+
+      addForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const fileInput = document.getElementById('photo');
+        const file = fileInput.files[0];
+        const extension = file && allowedTypes.get(file.type);
+        if (!file || !extension) {
+          window.alert('Choose a JPEG, PNG, GIF or WebP image.');
+          return;
+        }
+        if (file.size > maxPhotoBytes) {
+          window.alert('Choose an image smaller than 5 MB.');
+          return;
+        }
+        memories.push({
+          image: '',
+          caption: document.getElementById('caption').value.trim(),
+          captionKn: document.getElementById('caption-kn').value.trim(),
+          file
+        });
+        addForm.reset();
+        markDirty();
+        renderList();
+      });
+
+      function encodeBase64(buffer) {
+        const bytes = new Uint8Array(buffer);
+        let binary = '';
+        const chunkSize = 0x8000;
+        for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+          binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+        }
+        return btoa(binary);
+      }
+
+      async function uploadPendingImages() {
+        for (const memory of memories) {
+          if (!memory.file) continue;
+          const extension = allowedTypes.get(memory.file.type);
+          if (!extension || memory.file.size > maxPhotoBytes) {
+            throw new Error('A staged photo is not an allowed image or exceeds the 5 MB limit.');
+          }
+          const name = `images/memory-${Date.now()}-${crypto.randomUUID()}.${extension}`;
+          const content = encodeBase64(await memory.file.arrayBuffer());
+          await githubRequest(name, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: `Add wedding memory ${name.split('/').pop()}`,
+              content,
+              branch
+            })
+          });
+          memory.image = name;
+          memory.file = null;
+        }
+      }
+
+      saveButton.addEventListener('click', async () => {
+        if (!token || saving || !dirty) return;
+        if (memories.some((memory) => !memory.caption.trim() || (!memory.image && !memory.file))) {
+          setStatus('Every memory needs a photo and an English caption.', 'error');
+          return;
+        }
+        saving = true;
+        saveButton.disabled = true;
+        setStatus('Uploading photos and saving the memories list…');
+        try {
+          await uploadPendingImages();
+          const current = await githubRequest(`${manifestPath}?ref=${branch}`);
+          const manifest = memories.map(({ image, caption, captionKn }) => ({
+            image,
+            caption: caption.trim(),
+            captionKn: (captionKn || '').trim()
+          }));
+          const bytes = new TextEncoder().encode(`${JSON.stringify(manifest, null, 2)}\n`);
+          const content = encodeBase64(bytes.buffer);
+          await githubRequest(manifestPath, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: 'Update wedding memories',
+              content,
+              sha: current.sha,
+              branch
+            })
+          });
+          memories = validateManifest(manifest);
+          dirty = false;
+          renderList();
+          setStatus('Saved to GitHub. The public site will update after Pages redeploys.', 'success');
+        } catch (error) {
+          setStatus(`Could not save changes: ${error.message}`, 'error');
+        } finally {
+          saving = false;
+          saveButton.disabled = !token || !dirty;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
