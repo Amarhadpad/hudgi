@@ -974,6 +974,19 @@
       margin-bottom: 26px;
     }
 
+    .ceremony-image {
+      width: 100%;
+      height: clamp(220px, 34vw, 360px);
+      object-fit: cover;
+      object-position: center 48%;
+      display: block;
+      margin: 0 auto 24px;
+      border: 2px solid var(--gold);
+      border-radius: 18px;
+      box-shadow: 0 14px 34px rgba(92, 10, 24, 0.14);
+      background: #fff5dc;
+    }
+
     @media (min-width: 680px) {
       .details-grid { grid-template-columns: repeat(3, 1fr); }
     }
@@ -1688,6 +1701,8 @@
         <div class="section-kicker" data-i18n="ceremonyKicker">Shubha Muhurtham &amp; Venue</div>
         <h2 class="section-title" data-i18n="ceremonyHeading">Wedding Details</h2>
         <div class="section-divider"><span>❖</span></div>
+
+        <img class="ceremony-image" src="./images/Temple%20Gopuram.png" alt="Sri Veerabhadresh temple" />
 
         <div class="details-grid">
           <div class="detail-card">
